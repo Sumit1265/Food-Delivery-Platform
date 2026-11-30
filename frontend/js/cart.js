@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
 
-    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+    if (!requireLogin()) return;
 
     const cartItems = document.getElementById("cartItems");
     const emptyCart = document.getElementById("emptyCart");
@@ -11,162 +11,283 @@ document.addEventListener("DOMContentLoaded", () => {
     const totalElement = document.getElementById("total");
 
     const checkoutBtn = document.getElementById("checkoutBtn");
+    const message = document.getElementById("cartMessage");
 
 
-    // Display Cart
-    function displayCart() {
+    // =========================
+    // Load Cart From Backend
+    // =========================
 
-        cartItems.innerHTML = "";
+    async function loadCart() {
 
-        if (cart.length === 0) {
+        try {
 
-            emptyCart.style.display = "block";
+            message.textContent = "";
+            cartItems.innerHTML = "<p>Loading cart...</p>";
 
-            subtotalElement.textContent = "₹0";
-            taxElement.textContent = "₹0";
-            totalElement.textContent = "₹0";
+            const result = await apiRequest("/cart");
 
-            return;
+            const items = result.items || [];
+
+            if (items.length === 0) {
+
+                cartItems.innerHTML = "";
+                emptyCart.style.display = "block";
+
+                updateSummary(0);
+
+                return;
+            }
+
+            emptyCart.style.display = "none";
+
+            cartItems.innerHTML = "";
+
+            items.forEach(item => {
+
+                const cartItem = document.createElement("div");
+
+                cartItem.className = "cart-item";
+
+                cartItem.innerHTML = `
+
+                    <div class="item-details">
+
+                        <h3>${escapeHTML(item.name)}</h3>
+
+                        <p>
+                            ₹${Number(item.price).toFixed(2)} per item
+                        </p>
+
+                    </div>
+
+
+                    <div class="quantity-control">
+
+                        <button
+                            type="button"
+                            class="decrease-btn"
+                            data-id="${item.id}"
+                            data-quantity="${item.quantity}">
+                            -
+                        </button>
+
+                        <span class="quantity">
+                            ${item.quantity}
+                        </span>
+
+                        <button
+                            type="button"
+                            class="increase-btn"
+                            data-id="${item.id}"
+                            data-quantity="${item.quantity}">
+                            +
+                        </button>
+
+                    </div>
+
+
+                    <div class="item-price">
+
+                        ₹${Number(item.lineTotal).toFixed(2)}
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="remove-btn"
+                        data-id="${item.id}">
+
+                        Remove
+
+                    </button>
+
+                `;
+
+                cartItems.appendChild(cartItem);
+            });
+
+
+            updateSummary(Number(result.subtotal || 0));
+
+            attachCartEvents();
+
+        } catch (error) {
+
+            cartItems.innerHTML = "";
+
+            message.textContent =
+                `Unable to load cart: ${error.message}`;
+
         }
-
-        emptyCart.style.display = "none";
-
-
-        cart.forEach((item, index) => {
-
-            const cartItem = document.createElement("div");
-
-            cartItem.className = "cart-item";
-
-            cartItem.innerHTML = `
-
-                <img 
-                    src="${item.image}" 
-                    alt="${item.name}"
-                >
-
-                <div class="item-details">
-
-                    <h3>${item.name}</h3>
-
-                    <p>₹${item.price} per item</p>
-
-                </div>
-
-
-                <div class="quantity-control">
-
-                    <button 
-                        onclick="decreaseQuantity(${index})">
-                        -
-                    </button>
-
-                    <span class="quantity">
-                        ${item.quantity}
-                    </span>
-
-                    <button 
-                        onclick="increaseQuantity(${index})">
-                        +
-                    </button>
-
-                </div>
-
-
-                <div class="item-price">
-
-                    ₹${item.price * item.quantity}
-
-                </div>
-
-
-                <button 
-                    class="remove-btn"
-                    onclick="removeItem(${index})">
-
-                    Remove
-
-                </button>
-
-            `;
-
-            cartItems.appendChild(cartItem);
-
-        });
-
-
-        updateSummary();
     }
 
 
-    // Increase Quantity
-    window.increaseQuantity = function(index) {
+    // =========================
+    // Escape HTML
+    // =========================
 
-        cart[index].quantity++;
+    function escapeHTML(value) {
 
-        saveCart();
-
-    };
-
-
-    // Decrease Quantity
-    window.decreaseQuantity = function(index) {
-
-        if (cart[index].quantity > 1) {
-
-            cart[index].quantity--;
-
-        } else {
-
-            cart.splice(index, 1);
-
-        }
-
-        saveCart();
-
-    };
-
-
-    // Remove Item
-    window.removeItem = function(index) {
-
-        cart.splice(index, 1);
-
-        saveCart();
-
-    };
-
-
-    // Save Cart
-    function saveCart() {
-
-        localStorage.setItem(
-            "cart",
-            JSON.stringify(cart)
+        return String(value ?? "").replace(
+            /[&<>"']/g,
+            character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]
         );
 
-        displayCart();
+    }
+
+
+    // =========================
+    // Update Quantity
+    // =========================
+
+    async function updateQuantity(itemId, quantity) {
+
+        try {
+
+            await apiRequest(`/cart/items/${itemId}`, {
+
+                method: "PATCH",
+
+                body: JSON.stringify({
+                    quantity
+                })
+
+            });
+
+            await loadCart();
+
+        } catch (error) {
+
+            alert(error.message);
+
+        }
 
     }
 
 
+    // =========================
+    // Remove Item
+    // =========================
+
+    async function removeItem(itemId) {
+
+        try {
+
+            await apiRequest(`/cart/items/${itemId}`, {
+
+                method: "DELETE"
+
+            });
+
+            await loadCart();
+
+        } catch (error) {
+
+            alert(error.message);
+
+        }
+
+    }
+
+
+    // =========================
+    // Cart Button Events
+    // =========================
+
+    function attachCartEvents() {
+
+        document
+            .querySelectorAll(".increase-btn")
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    const id = button.dataset.id;
+
+                    const currentQuantity =
+                        Number(button.dataset.quantity);
+
+                    if (currentQuantity >= 50) {
+                        alert("Maximum quantity is 50");
+                        return;
+                    }
+
+                    updateQuantity(
+                        id,
+                        currentQuantity + 1
+                    );
+
+                });
+
+            });
+
+
+        document
+            .querySelectorAll(".decrease-btn")
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    const id = button.dataset.id;
+
+                    const currentQuantity =
+                        Number(button.dataset.quantity);
+
+                    if (currentQuantity <= 1) {
+
+                        removeItem(id);
+
+                    } else {
+
+                        updateQuantity(
+                            id,
+                            currentQuantity - 1
+                        );
+
+                    }
+
+                });
+
+            });
+
+
+        document
+            .querySelectorAll(".remove-btn")
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    removeItem(button.dataset.id);
+
+                });
+
+            });
+
+    }
+
+
+    // =========================
     // Update Summary
-    function updateSummary() {
+    // =========================
 
-        let subtotal = 0;
+    function updateSummary(subtotal) {
 
-        cart.forEach(item => {
+        const deliveryFee =
+            subtotal > 0 ? 40 : 0;
 
-            subtotal += item.price * item.quantity;
+        const tax =
+            subtotal * 0.05;
 
-        });
-
-
-        const deliveryFee = subtotal > 0 ? 40 : 0;
-
-        const tax = subtotal * 0.05;
-
-        const total = subtotal + deliveryFee + tax;
+        const total =
+            subtotal + deliveryFee + tax;
 
 
         subtotalElement.textContent =
@@ -184,19 +305,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
+    // =========================
     // Checkout
+    // =========================
+
     checkoutBtn.addEventListener("click", () => {
 
-        if (cart.length === 0) {
-
-            alert("Your cart is empty!");
-
-            return;
-        }
-
-
-        const token = localStorage.getItem("token");
-
+        const token =
+            localStorage.getItem("foodiehub_token");
 
         if (!token) {
 
@@ -205,15 +321,20 @@ document.addEventListener("DOMContentLoaded", () => {
             window.location.href = "login.html";
 
             return;
+
         }
 
 
-        window.location.href = "checkout.html";
+        window.location.href =
+            "checkout.html";
 
     });
 
 
-    // Initial Display
-    displayCart();
+    // =========================
+    // Initial Load
+    // =========================
+
+    loadCart();
 
 });

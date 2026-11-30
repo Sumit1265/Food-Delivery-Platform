@@ -90,3 +90,17 @@ Dr. Paramveer Sidhu
 - PostgreSQL
 - Git
 - GitHub
+
+
+## Credentials : Login
+
+Email:    test@foodiehub.com
+Password: TestPassword123
+
+## Admin Credentials : Login
+
+Email:    admin@foodiehub.com
+Password: Admin@12345
+
+## 50 Demo Users: Login
+

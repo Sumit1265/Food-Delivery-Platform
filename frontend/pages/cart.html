@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>My Cart</title>
+    <title>Cart | FoodieHub</title>
 
-    <link rel="stylesheet" href=". ./css/cart.css">
+    <link rel="stylesheet" href="../css/cart.css">
+    <link rel="stylesheet" href="../css/style.css">
+
+    <script src="../js/api.js" defer></script>
+    <script src="../js/cart.js" defer></script>
 </head>
 
 <body>
@@ -15,13 +19,14 @@
     <header class="navbar">
 
         <div class="logo">
-            FoodExpress
+            FoodieHub
         </div>
 
         <nav>
             <a href="index.html">Home</a>
-            <a href="index.html#menu">Menu</a>
+            <a href="menu.html">Menu</a>
             <a href="cart.html" class="active">Cart</a>
+            <a href="orders.html">My Orders</a>
             <a href="login.html">Login</a>
         </nav>
 
@@ -33,19 +38,19 @@
 
         <h1>My Cart</h1>
 
+        <div id="cartMessage" class="message"></div>
+
         <div class="cart-content">
 
             <!-- Cart Items -->
             <section class="cart-items">
 
                 <div id="cartItems">
-
-                    <!-- Items will be added using JavaScript -->
-
+                    <p>Loading cart...</p>
                 </div>
 
                 <!-- Empty Cart -->
-                <div id="emptyCart" class="empty-cart">
+                <div id="emptyCart" class="empty-cart" style="display: none;">
 
                     <h2>Your cart is empty</h2>
 
@@ -53,7 +58,7 @@
                         You haven't added anything to your cart yet.
                     </p>
 
-                    <a href="index.html" class="continue-btn">
+                    <a href="menu.html" class="continue-btn">
                         Browse Menu
                     </a>
 
@@ -69,24 +74,24 @@
 
                 <div class="summary-row">
                     <span>Subtotal</span>
-                    <span id="subtotal">₹0</span>
+                    <span id="subtotal">₹0.00</span>
                 </div>
 
                 <div class="summary-row">
                     <span>Delivery Fee</span>
-                    <span id="deliveryFee">₹40</span>
+                    <span id="deliveryFee">₹0.00</span>
                 </div>
 
                 <div class="summary-row">
                     <span>Tax</span>
-                    <span id="tax">₹0</span>
+                    <span id="tax">₹0.00</span>
                 </div>
 
                 <hr>
 
                 <div class="summary-total">
                     <span>Total</span>
-                    <span id="total">₹0</span>
+                    <span id="total">₹0.00</span>
                 </div>
 
                 <button id="checkoutBtn" class="checkout-btn">
@@ -98,9 +103,6 @@
         </div>
 
     </main>
-
-
-    <script src="js/cart.js"></script>
 
 </body>
 </html>

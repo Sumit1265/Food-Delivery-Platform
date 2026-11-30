@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const password = document.getElementById("loginPassword").value;
             const message = document.getElementById("loginMessage");
 
-            if (email === "admin@gmail.com" && password === "12345") {
+            if (email === "admin.com@gmail" && password === "12345") {
                 message.style.color = "green";
                 message.textContent = "Login successful!";
             } else {

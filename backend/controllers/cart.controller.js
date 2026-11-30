@@ -1,117 +1,104 @@
 const Cart = require("../models/cart");
 const Food = require("../models/food");
 
+// GET /api/cart
 exports.getCart = async (req, res, next) => {
     try {
-        const cart = await Cart.findOne({
+        let cart = await Cart.findOne({
             user: req.user._id
         }).populate("items.food");
 
+        // Create cart automatically if it doesn't exist
         if (!cart) {
-            return res.status(404).json({
-                message: "Cart not found"
+            cart = await Cart.create({
+                user: req.user._id,
+                items: []
             });
         }
 
-        const items = cart.items
-            .filter(item => item.food)
-            .map(item => ({
-                id: item._id,
-                foodId: item.food._id,
-                name: item.food.name,
-                price: item.food.price,
-                quantity: item.quantity,
-                lineTotal: Number(
-                    (item.food.price * item.quantity).toFixed(2)
-                )
-            }));
-
-        const subtotal = Number(
-            items.reduce((sum, item) => sum + item.lineTotal, 0)
-                .toFixed(2)
-        );
-
-        res.json({ items, subtotal });
+        res.json({
+            cart
+        });
     } catch (error) {
         next(error);
     }
 };
 
+
+// POST /api/cart
 exports.addToCart = async (req, res, next) => {
     try {
         const { foodId, quantity = 1 } = req.body;
 
-        if (
-            typeof foodId !== "string" ||
-            !Number.isInteger(quantity) ||
-            quantity < 1 ||
-            quantity > 50
-        ) {
+        if (!foodId) {
             return res.status(400).json({
-                message: "Invalid food ID or quantity"
+                message: "Food ID is required"
             });
         }
 
-        const food = await Food.findOne({
-            _id: foodId,
-            isAvailable: true
-        });
+        const food = await Food.findById(foodId);
 
         if (!food) {
             return res.status(404).json({
-                message: "Food item unavailable"
+                message: "Food not found"
             });
         }
 
-        const cart = await Cart.findOne({
+        let cart = await Cart.findOne({
             user: req.user._id
         });
 
+        // Create cart automatically if user doesn't have one
         if (!cart) {
-            return res.status(404).json({
-                message: "Cart not found"
+            cart = await Cart.create({
+                user: req.user._id,
+                items: []
             });
         }
 
-        const existing = cart.items.find(
+        const qty = Number(quantity);
+
+        if (!Number.isInteger(qty) || qty < 1) {
+            return res.status(400).json({
+                message: "Invalid quantity"
+            });
+        }
+
+        const existingItem = cart.items.find(
             item => item.food.toString() === foodId
         );
 
-        if (existing) {
-            if (existing.quantity + quantity > 50) {
-                return res.status(400).json({
-                    message: "Maximum quantity is 50"
-                });
-            }
-
-            existing.quantity += quantity;
+        if (existingItem) {
+            existingItem.quantity += qty;
         } else {
-            cart.items.push({ food: foodId, quantity });
+            cart.items.push({
+                food: foodId,
+                quantity: qty
+            });
         }
 
         await cart.save();
 
-        res.json({ message: "Cart updated" });
-    } catch (error) {
-        if (error.name === "CastError") {
-            return res.status(400).json({
-                message: "Invalid food ID"
-            });
-        }
+        const updatedCart = await Cart.findById(cart._id)
+            .populate("items.food");
 
+        res.json({
+            message: "Item added to cart",
+            cart: updatedCart
+        });
+
+    } catch (error) {
         next(error);
     }
 };
 
+// PUT /api/cart/:foodId
 exports.updateCartItem = async (req, res, next) => {
     try {
-        const { quantity } = req.body;
+        const { foodId } = req.params;
+        const quantity = Number(req.body.quantity);
 
-        if (
-            !Number.isInteger(quantity) ||
-            quantity < 1 ||
-            quantity > 50
-        ) {
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
             return res.status(400).json({
                 message: "Quantity must be between 1 and 50"
             });
@@ -127,25 +114,39 @@ exports.updateCartItem = async (req, res, next) => {
             });
         }
 
-        const item = cart.items.id(req.params.id);
+        const item = cart.items.find(
+            item => item.food.toString() === foodId
+        );
 
         if (!item) {
             return res.status(404).json({
-                message: "Cart item not found"
+                message: "Item not found in cart"
             });
         }
 
         item.quantity = quantity;
+
         await cart.save();
 
-        res.json({ message: "Quantity updated" });
+        const updatedCart = await Cart.findById(cart._id)
+            .populate("items.food");
+
+        res.json({
+            message: "Cart updated",
+            cart: updatedCart
+        });
+
     } catch (error) {
         next(error);
     }
 };
 
-exports.removeCartItem = async (req, res, next) => {
+
+// DELETE /api/cart/:foodId
+exports.removeFromCart = async (req, res, next) => {
     try {
+        const { foodId } = req.params;
+
         const cart = await Cart.findOne({
             user: req.user._id
         });
@@ -156,18 +157,20 @@ exports.removeCartItem = async (req, res, next) => {
             });
         }
 
-        const item = cart.items.id(req.params.id);
+        cart.items = cart.items.filter(
+            item => item.food.toString() !== foodId
+        );
 
-        if (!item) {
-            return res.status(404).json({
-                message: "Cart item not found"
-            });
-        }
-
-        item.deleteOne();
         await cart.save();
 
-        res.json({ message: "Item removed" });
+        const updatedCart = await Cart.findById(cart._id)
+            .populate("items.food");
+
+        res.json({
+            message: "Item removed from cart",
+            cart: updatedCart
+        });
+
     } catch (error) {
         next(error);
     }

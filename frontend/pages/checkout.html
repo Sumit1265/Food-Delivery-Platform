@@ -1,64 +1,355 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>Checkout | FoodieHub</title>
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/responsive.css">
-    <script src="js/api.js" defer></script>
-    <script src="js/checkout.js" defer></script>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+
+    <script src="../js/api.js" defer></script>
+    <script src="../js/checkout.js" defer></script>
+
 </head>
+
+
 <body>
-    <header class="navbar">
-        <div class="container nav-inner">
-            <a class="logo" href="index.html">FoodieHub</a>
-            <nav class="nav-links">
-                <a href="menu.html">Menu</a>
-                <a href="cart.html">Cart</a>
-                <a href="orders.html">My Orders</a>
-            </nav>
+
+
+<header class="navbar">
+
+    <div class="container nav-inner">
+
+        <a class="logo"
+           href="index.html">
+            FoodieHub
+        </a>
+
+        <nav class="nav-links">
+
+            <a href="menu.html">
+                Menu
+            </a>
+
+            <a href="cart.html">
+                Cart
+            </a>
+
+            <a href="orders.html">
+                My Orders
+            </a>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+
+<main class="section container">
+
+    <div class="section-heading">
+
+        <h1>Checkout</h1>
+
+        <p>
+            Complete your order securely.
+        </p>
+
+    </div>
+
+
+
+    <div class="checkout-layout">
+
+
+        <!-- LEFT SIDE -->
+
+        <div>
+
+
+            <!-- DELIVERY -->
+
+            <div class="form-card">
+
+                <h2>Delivery Details</h2>
+
+                <br>
+
+                <form id="checkoutForm">
+
+                    <div class="form-group">
+
+                        <label for="address">
+                            Delivery Address
+                        </label>
+
+                        <textarea
+                            id="address"
+                            rows="4"
+                            minlength="5"
+                            maxlength="500"
+                            required
+                            placeholder="House number, street, city, PIN code"></textarea>
+
+                    </div>
+
+
+                    <!-- COUPON -->
+
+                    <div class="form-group">
+
+                        <label for="coupon">
+                            Coupon Code
+                        </label>
+
+                        <div style="
+                            display:flex;
+                            gap:10px;
+                            align-items:center;
+                        ">
+
+                            <input
+                                id="coupon"
+                                type="text"
+                                placeholder="Enter coupon code">
+
+                            <button
+                                type="button"
+                                id="applyCoupon"
+                                class="btn">
+
+                                Apply
+
+                            </button>
+
+                        </div>
+
+                        <small>
+                            Try:
+                            <strong>FOODIE10</strong>,
+                            <strong>FIRST50</strong>,
+                            <strong>WELCOME20</strong>
+                        </small>
+
+                        <p id="couponMessage"
+                           class="message"></p>
+
+                    </div>
+
+
+
+                    <!-- PAYMENT -->
+
+                    <div class="form-group">
+
+                        <label>
+                            Payment Method
+                        </label>
+
+
+                        <div class="payment-options">
+
+
+                            <label class="payment-option">
+
+                                <input
+                                    type="radio"
+                                    name="paymentMethod"
+                                    value="COD"
+                                    checked>
+
+                                <span>
+                                    💵
+                                    <strong>
+                                        Cash on Delivery
+                                    </strong>
+                                </span>
+
+                            </label>
+
+
+                            <label class="payment-option">
+
+                                <input
+                                    type="radio"
+                                    name="paymentMethod"
+                                    value="UPI">
+
+                                <span>
+                                    📱
+                                    <strong>
+                                        UPI
+                                    </strong>
+                                </span>
+
+                            </label>
+
+
+                            <label class="payment-option">
+
+                                <input
+                                    type="radio"
+                                    name="paymentMethod"
+                                    value="CARD">
+
+                                <span>
+                                    💳
+                                    <strong>
+                                        Debit / Credit Card
+                                    </strong>
+                                </span>
+
+                            </label>
+
+
+                        </div>
+
+                    </div>
+
+
+                    <button
+                        type="submit"
+                        id="placeOrderBtn"
+                        class="btn full-width">
+
+                        Place Order
+
+                    </button>
+
+
+                    <p
+                        id="checkoutMessage"
+                        class="message">
+                    </p>
+
+                </form>
+
+            </div>
+
         </div>
-    </header>
 
-    <main class="section container">
-        <div class="section-heading">
-            <h1>Checkout</h1>
-            <p>Enter your delivery details to place your order.</p>
-        </div>
 
-        <div class="checkout-layout">
-            <form id="checkoutForm" class="form-card"
-                  style="margin:0">
-                <div class="form-group">
-                    <label for="address">Delivery address</label>
-                    <textarea id="address" rows="4" minlength="5"
-                        maxlength="500" required
-                        placeholder="House number, street, city, PIN code"></textarea>
-                </div>
 
-                <button class="btn full-width" type="submit" id="placeOrderBtn">
-                    Place Order
-                </button>
+        <!-- RIGHT SIDE -->
 
-                <p id="checkoutMessage" class="message" role="status"></p>
-            </form>
+        <aside class="summary-card">
 
-            <aside class="summary-card">
-                <h2>Order information</h2>
-                <p class="muted" style="margin-top:10px">
-                    Your final subtotal, delivery fee, and tax will be
-                    calculated by the backend when you place the order.
-                </p>
-                <a class="btn btn-secondary full-width"
-                   href="cart.html" style="margin-top:20px">
-                    Back to Cart
-                </a>
-            </aside>
-        </div>
-    </main>
+            <h2>
+                Bill Summary
+            </h2>
 
-    <footer class="footer">© 2026 FoodieHub</footer>
+
+            <div class="summary-row">
+
+                <span>
+                    Subtotal
+                </span>
+
+                <strong id="subtotal">
+                    ₹0.00
+                </strong>
+
+            </div>
+
+
+            <div class="summary-row">
+
+                <span>
+                    Discount
+                </span>
+
+                <strong
+                    id="discount"
+                    style="color:green">
+
+                    - ₹0.00
+
+                </strong>
+
+            </div>
+
+
+            <div class="summary-row">
+
+                <span>
+                    Delivery Fee
+                </span>
+
+                <strong id="deliveryFee">
+                    ₹0.00
+                </strong>
+
+            </div>
+
+
+            <div class="summary-row">
+
+                <span>
+                    Tax (5%)
+                </span>
+
+                <strong id="tax">
+                    ₹0.00
+                </strong>
+
+            </div>
+
+
+            <hr>
+
+
+            <div class="summary-total">
+
+                <span>
+                    Total
+                </span>
+
+                <strong id="total">
+                    ₹0.00
+                </strong>
+
+            </div>
+
+
+            <p
+                id="billMessage"
+                class="message">
+            </p>
+
+
+            <a
+                href="cart.html"
+                class="btn btn-secondary full-width">
+
+                ← Back to Cart
+
+            </a>
+
+        </aside>
+
+
+    </div>
+
+</main>
+
+
+
+<footer class="footer">
+
+    <p>
+        © 2026 FoodieHub
+    </p>
+
+</footer>
+
+
 </body>
 </html>
